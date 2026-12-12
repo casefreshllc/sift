@@ -5,7 +5,7 @@ struct ContentView: View {
     @EnvironmentObject var index: FileIndex
     @State private var extText = ""
     @State private var applyTask: Task<Void, Never>?
-    @FocusState private var searchFocused: Bool
+    @StateObject private var results = ResultsController()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -37,16 +37,13 @@ struct ContentView: View {
             }
             .padding(10)
 
-            TextField("Search", text: $index.query)
-                .textFieldStyle(.roundedBorder)
-                .font(.title3)
-                .focused($searchFocused)
+            SearchField(text: $index.query, controller: results)
                 .padding(.horizontal, 10)
                 .padding(.bottom, 10)
 
             Divider()
 
-            ResultsTable(entries: index.results, query: index.query)
+            ResultsTable(entries: index.results, query: index.query, controller: results)
 
             Divider()
 
@@ -62,7 +59,6 @@ struct ContentView: View {
         }
         .onAppear {
             extText = index.extensionsText
-            searchFocused = true
         }
     }
 

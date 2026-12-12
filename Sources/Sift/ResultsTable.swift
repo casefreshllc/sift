@@ -2,15 +2,30 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
+/// Table that opens the highlighted file(s) when Return is pressed.
+final class KeyTableView: NSTableView {
+    var onReturn: (() -> Void)?
+
+    override func keyDown(with event: NSEvent) {
+        // 36 = Return, 76 = Enter on the number pad
+        if event.keyCode == 36 || event.keyCode == 76 {
+            onReturn?()
+        } else {
+            super.keyDown(with: event)
+        }
+    }
+}
+
 /// A plain NSTableView: it only draws the rows on screen, so even 100k+ results stay instant.
 struct ResultsTable: NSViewRepresentable {
     let entries: [FileEntry]
     let query: String
+    let controller: ResultsController
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let table = NSTableView()
+        let table = KeyTableView()
         table.style = .fullWidth
         table.rowHeight = 20
         table.usesAlternatingRowBackgroundColors = true
@@ -39,6 +54,9 @@ struct ResultsTable: NSViewRepresentable {
         table.doubleAction = #selector(Coordinator.openFiles(_:))
         table.menu = c.makeMenu()
         table.setDraggingSourceOperationMask(.copy, forLocal: false)
+        table.onReturn = { [weak c] in c?.openSelectedFiles() }
+        controller.table = table
+        controller.openSelected = { [weak c] in c?.openSelectedFiles() }
 
         let scroll = NSScrollView()
         scroll.documentView = table
@@ -168,6 +186,14 @@ struct ResultsTable: NSViewRepresentable {
 
         @objc func openFiles(_ sender: Any?) {
             for e in targets() { NSWorkspace.shared.open(URL(fileURLWithPath: e.path)) }
+        }
+
+        /// Return key: opens exactly the highlighted rows (never a stale clicked row). Does nothing if none.
+        func openSelectedFiles() {
+            guard let table else { return }
+            for row in table.selectedRowIndexes where row < entries.count {
+                NSWorkspace.shared.open(URL(fileURLWithPath: entries[row].path))
+            }
         }
 
         @objc func revealFiles(_ sender: Any?) {
