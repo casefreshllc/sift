@@ -25,6 +25,8 @@ final class FileIndex: ObservableObject {
     @Published private(set) var all: [FileEntry] = []
     @Published private(set) var results: [FileEntry] = []
     @Published private(set) var isScanning = false
+    /// Goes up by one each time a fresh list of files is in place (after a scan).
+    @Published private(set) var listVersion = 0
     @Published var query = "" { didSet { applyFilter() } }
 
     private var lastQuery = ""
@@ -62,7 +64,9 @@ final class FileIndex: ObservableObject {
         rescan()
     }
 
-    func setExtensions(_ text: String) {
+    /// Returns true when the types changed and the list is being rebuilt.
+    @discardableResult
+    func setExtensions(_ text: String) -> Bool {
         let parsed = text
             .split(whereSeparator: { $0 == "," || $0 == " " || $0 == ";" })
             .map { $0.lowercased()
@@ -71,21 +75,26 @@ final class FileIndex: ObservableObject {
             .filter { !$0.isEmpty }
         var seen = Set<String>()
         let unique = parsed.filter { seen.insert($0).inserted }
-        guard unique != extensions else { return }  // e.g. just typed a comma or space: nothing to rescan
+        guard unique != extensions else { return false }  // e.g. just typed a comma or space: nothing to rescan
         extensions = unique
         UserDefaults.standard.set(extensions, forKey: Self.extensionsKey)
         rescan()
+        return true
     }
 
     // MARK: Scanning
 
     func rescan() {
-        guard !folderPath.isEmpty else {
-            all = []; results = []; isScanning = false
+        scanGeneration += 1   // also cancels any scan still running
+        let gen = scanGeneration
+        // No folder yet, or "Only these file types" is checked with no types typed: show nothing.
+        if folderPath.isEmpty || (filterEnabled && extensions.isEmpty) {
+            all = []
+            isScanning = false
+            listVersion += 1
+            applyFilter(fromScratch: true)
             return
         }
-        scanGeneration += 1
-        let gen = scanGeneration
         let root = folderPath
         let exts = Set(activeExtensions)
         isScanning = true
@@ -99,6 +108,7 @@ final class FileIndex: ObservableObject {
         guard generation == scanGeneration else { return }  // a newer scan superseded this one
         all = entries
         isScanning = false
+        listVersion += 1
         applyFilter(fromScratch: true)
     }
 

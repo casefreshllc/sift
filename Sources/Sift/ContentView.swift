@@ -22,9 +22,22 @@ struct ContentView: View {
                     set: { index.setFilterEnabled($0) }
                 ))
                 .toggleStyle(.checkbox)
-                TextField("e.g. stl, pdf", text: $extText)
+                KeyTextField(
+                    text: $extText,
+                    placeholder: "e.g. stl, pdf",
+                    isEnabled: index.filterEnabled,
+                    onArrow: { delta in
+                        // Apply what was typed right away instead of waiting for the pause.
+                        applyTask?.cancel()
+                        if index.setExtensions(extText) {
+                            results.pendingMove = delta   // list is rebuilding; move once it's shown
+                        } else {
+                            results.moveSelection(by: delta)
+                        }
+                    },
+                    onReturn: { results.openSelected() }
+                )
                     .frame(width: 150)
-                    .disabled(!index.filterEnabled)
                     .onChange(of: extText) { newValue in
                         // Apply as you type, after a short pause so each keystroke doesn't trigger a rescan.
                         applyTask?.cancel()
@@ -37,13 +50,21 @@ struct ContentView: View {
             }
             .padding(10)
 
-            SearchField(text: $index.query, controller: results)
+            KeyTextField(
+                text: $index.query,
+                placeholder: "Search",
+                fontSize: 16,
+                focusOnAppear: true,
+                onArrow: { results.moveSelection(by: $0) },
+                onReturn: { results.openSelected() }
+            )
                 .padding(.horizontal, 10)
                 .padding(.bottom, 10)
 
             Divider()
 
-            ResultsTable(entries: index.results, query: index.query, controller: results)
+            ResultsTable(entries: index.results, query: index.query,
+                         listVersion: index.listVersion, controller: results)
 
             Divider()
 
@@ -64,9 +85,11 @@ struct ContentView: View {
 
     private var status: String {
         if index.folderPath.isEmpty { return "Choose a folder to start." }
+        if index.filterEnabled && index.extensions.isEmpty {
+            return "No files shown · type a file type, or uncheck the box to see all files"
+        }
         let active = index.activeExtensions
-        var types = active.isEmpty ? "all file types" : active.map { "." + $0 }.joined(separator: " ")
-        if index.filterEnabled && active.isEmpty { types += " (no types entered yet)" }
+        let types = active.isEmpty ? "all file types" : active.map { "." + $0 }.joined(separator: " ")
         let count = index.query.isEmpty
             ? "\(index.all.count.formatted()) files"
             : "\(index.results.count.formatted()) of \(index.all.count.formatted()) files"

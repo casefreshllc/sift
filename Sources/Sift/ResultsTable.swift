@@ -20,6 +20,7 @@ final class KeyTableView: NSTableView {
 struct ResultsTable: NSViewRepresentable {
     let entries: [FileEntry]
     let query: String
+    let listVersion: Int
     let controller: ResultsController
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -68,19 +69,27 @@ struct ResultsTable: NSViewRepresentable {
     func updateNSView(_ view: NSScrollView, context: Context) {
         let c = context.coordinator
         let queryChanged = c.lastQuery != query
+        let listRebuilt = c.lastListVersion != listVersion
         c.entries = entries
         c.lastQuery = query
+        c.lastListVersion = listVersion
         guard let table = c.table else { return }
         table.reloadData()
-        if queryChanged {
+        if queryChanged || listRebuilt {
             table.deselectAll(nil)
             if !entries.isEmpty { table.scrollRowToVisible(0) }
+        }
+        // An arrow key pressed in the file types box while the list was rebuilding.
+        if listRebuilt, let move = controller.pendingMove {
+            controller.pendingMove = nil
+            controller.moveSelection(by: move)
         }
     }
 
     final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         var entries: [FileEntry] = []
         var lastQuery = ""
+        var lastListVersion = -1
         weak var table: NSTableView?
 
         private var iconCache: [String: NSImage] = [:]

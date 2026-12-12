@@ -23,15 +23,15 @@ Works on macOS 13 Ventura or newer, on both Apple Silicon and Intel Macs.
 - **Remembers your setup.** The folder, the checkbox and the file types are saved and come back every time you open Sift. They only change when you change them.
 - **Stays up to date.** Sift watches the folder, so files that are added, renamed or deleted show up in the list automatically.
 - **Light and dark mode.** Follows your Mac's appearance setting, including Auto.
-- **Keyboard friendly.** Type, use the arrow keys to pick a result, and press Return to open it, all without leaving the search box.
+- **Keyboard friendly.** Type, use the arrow keys to pick a result, and press Return to open it, all without leaving the search box or the file types box.
 - **Works with your files.** Double-click (or click and press Return) to open a file, right-click for **Show in Finder** or **Copy Path**, or drag files out of the list into Finder, a browser upload box or another app.
 
 ## How to use it
 
 1. Open Sift and click **Choose Folder…**. Pick the folder you want to search.
-2. To see only certain kinds of files, check **Only these file types** and type their extensions, separated by commas or spaces (for example `stl, 3mf` or `pdf`). Leave it unchecked to see every file.
+2. To see only certain kinds of files, check **Only these file types** and type their extensions, separated by commas or spaces (for example `stl, 3mf` or `pdf`). Leave it unchecked to see every file. While the box is checked and nothing is typed, no files are shown.
 3. Type in the search box. The list filters as you type.
-4. Open a result without touching the mouse: press **↓** and **↑** while in the search box to highlight a file, then press **Return** to open it in its default app. You can keep typing at any time.
+4. Open a result without touching the mouse: press **↓** and **↑** while in the search box (or the file types box) to highlight a file, then press **Return** to open it in its default app. You can keep typing at any time.
 5. Or use the mouse: double-click a result, or click it once and press **Return**. Right-click for more options. Hold Command or Shift to select several files.
 
 The bar at the bottom shows how many files match, out of how many in the folder, and which file types are active.
